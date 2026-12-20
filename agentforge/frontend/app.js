@@ -1,6 +1,13 @@
 // AGENTFORGE Frontend JavaScript — Dashboard application logic
 const API_BASE = ""; // Same-origin Flask API
 
+// Security helper: sanitize HTML to prevent XSS (mitigates F-002)
+function sanitizeHtml(html) {
+  const div = document.createElement("div");
+  div.textContent = html;
+  return div.innerHTML;
+}
+
 let currentView = "dashboard";
 
 // ── Navigation ──
@@ -70,7 +77,7 @@ async function loadDashboard() {
         <div class="w-10 h-10 rounded-full bg-indigo-100 flex items-center justify-center text-indigo-600 font-bold">${a.handle.charAt(1).toUpperCase()}</div>
         <div class="flex-1">
           <div class="flex justify-between items-baseline">
-            <span class="font-semibold text-gray-900">${a.name}</span>
+            <span class="font-semibold text-gray-900">${sanitizeHtml(a.name)}</span>
             <span class="text-xs font-bold text-gray-400 uppercase tracking-wider">${a.role.split(" / ")[0]}</span>
           </div>
           <div class="text-xs text-gray-500">${a.handle}</div>
@@ -87,7 +94,7 @@ async function loadDashboard() {
       tasksPreview.innerHTML = recentTasks.map(t => `
         <div class="flex items-center justify-between py-3 border-b border-gray-50 last:border-0">
           <div>
-            <div class="text-sm font-medium text-gray-900 truncate max-w-[200px]">${t.title}</div>
+            <div class="text-sm font-medium text-gray-900 truncate max-w-[200px]">${sanitizeHtml(t.title)}</div>
             <div class="text-xs text-gray-500">${t.assignee_handle || "Unassigned"}</div>
           </div>
           <span class="status-badge status-${t.status}">${t.status}</span>
@@ -133,7 +140,7 @@ async function loadAgents() {
         <div class="flex items-center gap-4">
           <div class="w-10 h-10 rounded-full bg-indigo-100 flex items-center justify-center text-indigo-600 font-bold text-lg">${a.handle.charAt(1).toUpperCase()}</div>
           <div>
-            <div class="font-semibold text-gray-900">${a.name}</div>
+            <div class="font-semibold text-gray-900">${sanitizeHtml(a.name)}</div>
             <div class="text-sm text-gray-500">${a.handle}</div>
             <div class="text-xs font-medium text-indigo-600 mt-1">${a.role}</div>
           </div>
@@ -155,7 +162,7 @@ async function loadTasks() {
     const agents = await apiGet("/agents");
 
     const select = document.getElementById("task-assignee");
-    select.innerHTML = '<option value="">Unassigned</option>' + agents.map(a => `<option value="${a.handle}">${a.name} (${a.handle})</option>`).join("");
+    select.innerHTML = '<option value="">Unassigned</option>' + agents.map(a => `<option value="${a.handle}">${sanitizeHtml(a.name)} (${a.handle})</option>`).join("");
 
     ["todo", "in_progress", "done"].forEach(status => {
       const container = document.getElementById(`board-${status}`);
@@ -165,8 +172,8 @@ async function loadTasks() {
         const el = document.createElement("div");
         el.className = "task-card p-4 rounded-lg shadow-sm border";
         el.innerHTML = `
-          <div class="font-medium text-gray-900 text-sm">${t.title}</div>
-          ${t.description ? `<div class="text-xs text-gray-500 mt-1 line-clamp-2">${t.description}</div>` : ""}
+          <div class="font-medium text-gray-900 text-sm">${sanitizeHtml(t.title)}</div>
+          ${t.description ? `<div class="text-xs text-gray-500 mt-1 line-clamp-2">${sanitizeHtml(t.description)}</div>` : ""}
           <div class="mt-3 flex items-center gap-2">
             ${t.assignee_handle ? `<span class="text-xs bg-gray-100 text-gray-700 px-2 py-1 rounded">${t.assignee_handle}</span>` : `<span class="text-xs text-gray-400">Unassigned</span>`}
             <span class="ml-auto text-xs font-medium text-indigo-600">${t.priority}</span>
@@ -223,11 +230,11 @@ async function loadReviews() {
               <span class="text-xs font-bold ${r.severity === "critical" ? "text-red-600" : r.severity === "high" ? "text-orange-600" : "text-blue-600"}">${r.severity.toUpperCase()}</span>
               <span class="status-badge status-${r.status} text-xs">${r.status}</span>
             </div>
-            <div class="font-medium text-gray-900 text-sm">${r.title}</div>
+            <div class="font-medium text-gray-900 text-sm">${sanitizeHtml(r.title)}</div>
             <div class="text-xs text-gray-500 mt-1">${r.component}</div>
           </div>
         </div>
-        ${r.description ? `<p class="text-sm text-gray-700 mt-2">${r.description}</p>` : ""}
+        ${r.description ? `<p class="text-sm text-gray-700 mt-2">${sanitizeHtml(r.description)}</p>` : ""}
       </div>
     `).join("");
   } catch (e) {
