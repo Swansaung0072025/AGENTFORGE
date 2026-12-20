@@ -126,6 +126,60 @@ def generate_id():
     return str(uuid.uuid4())
 
 
+# ── Validation helpers ──
+def require_fields(data, fields):
+    """Return (None, None) if all required fields present, else (error_dict, 400)."""
+    missing = [f for f in fields if not data.get(f)]
+    if missing:
+        return {"error": "missing required fields", "fields": missing}, 400
+    return None, None
+
+
+VALID_TASK_STATUS = {"todo", "in_progress", "done"}
+VALID_TEST_STATUS = {"passed", "failed"}
+VALID_REVIEW_SEVERITY = {"critical", "high", "medium", "low"}
+VALID_REVIEW_STATUS = {"open", "closed"}
+VALID_BUILD_STATUS = {"success", "failed"}
+
+
+def validate_task(data):
+    err, code = require_fields(data, ["title"])
+    if err:
+        return err, code
+    status = data.get("status", "todo")
+    if status not in VALID_TASK_STATUS:
+        return {"error": "invalid status", "allowed": sorted(VALID_TASK_STATUS)}, 400
+    return None, None
+
+
+def validate_test(data):
+    err, code = require_fields(data, ["test_suite", "test_name", "status"])
+    if err:
+        return err, code
+    if data["status"] not in VALID_TEST_STATUS:
+        return {"error": "invalid status", "allowed": sorted(VALID_TEST_STATUS)}, 400
+    return None, None
+
+
+def validate_review(data):
+    err, code = require_fields(data, ["severity", "component", "title"])
+    if err:
+        return err, code
+    if data["severity"] not in VALID_REVIEW_SEVERITY:
+        return {"error": "invalid severity", "allowed": sorted(VALID_REVIEW_SEVERITY)}, 400
+    return None, None
+
+
+def validate_build(data):
+    err, code = require_fields(data, ["version"])
+    if err:
+        return err, code
+    status = data.get("status", "success")
+    if status not in VALID_BUILD_STATUS:
+        return {"error": "invalid status", "allowed": sorted(VALID_BUILD_STATUS)}, 400
+    return None, None
+
+
 # ── Routes ──
 @app.route("/")
 def index():
@@ -149,6 +203,8 @@ def list_projects():
 @app.route("/api/projects", methods=["POST"])
 def create_project():
     data = request.get_json()
+    if not data:
+        return jsonify({"error": "invalid JSON"}), 400
     pid = generate_id()
     now = now_iso()
     db = get_db()
@@ -174,6 +230,11 @@ def list_agents():
 @app.route("/api/agents", methods=["POST"])
 def create_agent():
     data = request.get_json()
+    if not data:
+        return jsonify({"error": "invalid JSON"}), 400
+    err, code = require_fields(data, ["name", "handle", "role"])
+    if err:
+        return jsonify(err), code
     aid = generate_id()
     now = now_iso()
     db = get_db()
@@ -207,6 +268,11 @@ def list_tasks():
 @app.route("/api/tasks", methods=["POST"])
 def create_task():
     data = request.get_json()
+    if not data:
+        return jsonify({"error": "invalid JSON"}), 400
+    err, code = validate_task(data)
+    if err:
+        return jsonify(err), code
     tid = generate_id()
     now = now_iso()
     db = get_db()
@@ -275,6 +341,11 @@ def list_tests():
 @app.route("/api/tests", methods=["POST"])
 def create_test():
     data = request.get_json()
+    if not data:
+        return jsonify({"error": "invalid JSON"}), 400
+    err, code = validate_test(data)
+    if err:
+        return jsonify(err), code
     tid = generate_id()
     now = now_iso()
     db = get_db()
@@ -311,6 +382,11 @@ def list_reviews():
 @app.route("/api/reviews", methods=["POST"])
 def create_review():
     data = request.get_json()
+    if not data:
+        return jsonify({"error": "invalid JSON"}), 400
+    err, code = validate_review(data)
+    if err:
+        return jsonify(err), code
     rid = generate_id()
     now = now_iso()
     db = get_db()
@@ -350,6 +426,11 @@ def list_builds():
 @app.route("/api/builds", methods=["POST"])
 def create_build():
     data = request.get_json()
+    if not data:
+        return jsonify({"error": "invalid JSON"}), 400
+    err, code = validate_build(data)
+    if err:
+        return jsonify(err), code
     bid = generate_id()
     now = now_iso()
     db = get_db()

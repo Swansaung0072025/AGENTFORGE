@@ -166,3 +166,79 @@ def test_stats(client):
     assert data["agent_count"] >= 1
     assert data["task_count"] >= 1
     assert data["test_passed"] >= 1
+
+
+# ── Validation tests (Tester: input validation coverage) ──
+def test_create_agent_missing_fields(client):
+    """POST /api/agents with missing required fields returns 400."""
+    rv = client.post("/api/agents", json={"name": "NoHandle"})
+    assert rv.status_code == 400
+    data = json.loads(rv.data)
+    assert "error" in data
+    assert "fields" in data
+
+
+def test_create_task_missing_title(client):
+    """POST /api/tasks with missing title returns 400."""
+    rv = client.post("/api/tasks", json={"description": "no title"})
+    assert rv.status_code == 400
+    data = json.loads(rv.data)
+    assert "error" in data
+
+
+def test_create_task_invalid_status(client):
+    """POST /api/tasks with invalid status returns 400."""
+    rv = client.post("/api/tasks", json={"title": "T", "status": "not_a_status"})
+    assert rv.status_code == 400
+    data = json.loads(rv.data)
+    assert "error" in data
+
+
+def test_create_test_invalid_status(client):
+    """POST /api/tests with invalid status returns 400."""
+    rv = client.post("/api/tests", json={
+        "test_suite": "unit",
+        "test_name": "t1",
+        "status": "not_a_status"
+    })
+    assert rv.status_code == 400
+    data = json.loads(rv.data)
+    assert "error" in data
+
+
+def test_create_review_invalid_severity(client):
+    """POST /api/reviews with invalid severity returns 400."""
+    rv = client.post("/api/reviews", json={
+        "severity": "extreme",
+        "component": "api",
+        "title": "test"
+    })
+    assert rv.status_code == 400
+    data = json.loads(rv.data)
+    assert "error" in data
+
+
+def test_create_review_missing_fields(client):
+    """POST /api/reviews with missing fields returns 400."""
+    rv = client.post("/api/reviews", json={"severity": "high"})
+    assert rv.status_code == 400
+    data = json.loads(rv.data)
+    assert "error" in data
+
+
+def test_create_build_missing_version(client):
+    """POST /api/builds with missing version returns 400."""
+    rv = client.post("/api/builds", json={"status": "success"})
+    assert rv.status_code == 400
+    data = json.loads(rv.data)
+    assert "error" in data
+
+
+def test_invalid_json_body(client):
+    """POST with non-JSON body returns 400."""
+    rv = client.post(
+        "/api/agents",
+        data="not json",
+        content_type="application/json"
+    )
+    assert rv.status_code == 400
