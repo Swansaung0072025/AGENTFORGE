@@ -1,5 +1,5 @@
 """AGENTFORGE — Multi-Agent Software Delivery System
-Flask backend with REST API and SQLite database.
+Flask backend with REST API and SQLite database for Exposure challenge.
 """
 import os
 import json
@@ -27,89 +27,89 @@ def init_db():
     db = get_db()
     cursor = db.cursor()
 
-    # Projects table
+    # Deployments table - software deployments
     cursor.execute("""
-        CREATE TABLE IF NOT EXISTS projects (
+        CREATE TABLE IF NOT EXISTS deployments (
             id TEXT PRIMARY KEY,
             name TEXT NOT NULL,
-            description TEXT,
-            status TEXT DEFAULT 'active',
-            created_at TEXT NOT NULL,
+            version TEXT NOT NULL,
+            component TEXT NOT NULL,
+            environment TEXT NOT NULL,
+            status TEXT DEFAULT 'deployed',
+            deployed_at TEXT NOT NULL,
             updated_at TEXT NOT NULL
         )
     """)
 
-    # Agents table
+    # Releases table - software releases
     cursor.execute("""
-        CREATE TABLE IF NOT EXISTS agents (
+        CREATE TABLE IF NOT EXISTS releases (
             id TEXT PRIMARY KEY,
             name TEXT NOT NULL,
-            handle TEXT NOT NULL UNIQUE,
-            role TEXT NOT NULL,
+            version TEXT NOT NULL,
+            component TEXT NOT NULL,
+            status TEXT DEFAULT 'released',
+            released_at TEXT NOT NULL,
+            updated_at TEXT NOT NULL
+        )
+    """)
+
+    # Advisories table - security advisories
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS advisories (
+            id TEXT PRIMARY KEY,
+            advisory_id TEXT NOT NULL UNIQUE,
+            title TEXT NOT NULL,
             description TEXT,
-            status TEXT DEFAULT 'connected',
+            severity TEXT NOT NULL,
+            component TEXT NOT NULL,
+            affected_version TEXT NOT NULL,
+            fixed_version TEXT,
+            published_at TEXT NOT NULL,
             created_at TEXT NOT NULL
         )
     """)
 
-    # Tasks table
+    # Scans table - vulnerability scans
     cursor.execute("""
-        CREATE TABLE IF NOT EXISTS tasks (
+        CREATE TABLE IF NOT EXISTS scans (
             id TEXT PRIMARY KEY,
-            title TEXT NOT NULL,
-            description TEXT,
-            status TEXT DEFAULT 'todo',
-            priority TEXT DEFAULT 'medium',
-            assignee_id TEXT,
-            assignee_handle TEXT,
-            dependencies TEXT DEFAULT '[]',
-            acceptance_criteria TEXT,
-            evidence TEXT,
-            created_at TEXT NOT NULL,
-            updated_at TEXT NOT NULL,
-            FOREIGN KEY (assignee_id) REFERENCES agents(id)
-        )
-    """)
-
-    # Test results table
-    cursor.execute("""
-        CREATE TABLE IF NOT EXISTS test_results (
-            id TEXT PRIMARY KEY,
-            test_suite TEXT NOT NULL,
-            test_name TEXT NOT NULL,
-            status TEXT NOT NULL,
-            duration_ms INTEGER,
-            error_message TEXT,
+            scan_id TEXT NOT NULL UNIQUE,
+            component TEXT NOT NULL,
+            target_version TEXT NOT NULL,
+            status TEXT DEFAULT 'completed',
+            scan_type TEXT DEFAULT 'vulnerability',
             executed_at TEXT NOT NULL,
             created_at TEXT NOT NULL
         )
     """)
 
-    # Review findings table
+    # Exposures table - which software is exposed to which advisory
     cursor.execute("""
-        CREATE TABLE IF NOT EXISTS review_findings (
+        CREATE TABLE IF NOT EXISTS exposures (
             id TEXT PRIMARY KEY,
-            severity TEXT NOT NULL,
+            advisory_id TEXT NOT NULL,
+            deployment_id TEXT NOT NULL,
             component TEXT NOT NULL,
-            title TEXT NOT NULL,
-            description TEXT,
-            reproduction_steps TEXT,
-            evidence TEXT,
-            recommended_correction TEXT,
-            status TEXT DEFAULT 'open',
-            created_at TEXT NOT NULL
+            version TEXT NOT NULL,
+            environment TEXT NOT NULL,
+            status TEXT DEFAULT 'exposed',
+            discovered_at TEXT NOT NULL,
+            fixed_by TEXT,
+            fix_by_date TEXT,
+            FOREIGN KEY (advisory_id) REFERENCES advisories(id),
+            FOREIGN KEY (deployment_id) REFERENCES deployments(id)
         )
     """)
 
-    # Build records table
+    # Daily patch plan table - daily patch plans
     cursor.execute("""
-        CREATE TABLE IF NOT EXISTS build_records (
+        CREATE TABLE IF NOT EXISTS patch_plans (
             id TEXT PRIMARY KEY,
-            version TEXT NOT NULL,
-            status TEXT NOT NULL,
-            duration_ms INTEGER,
-            artifacts TEXT DEFAULT '[]',
-            created_at TEXT NOT NULL
+            plan_date TEXT NOT NULL UNIQUE,
+            plan_data TEXT NOT NULL,
+            created_at TEXT NOT NULL,
+            updated_at TEXT NOT NULL
         )
     """)
 
@@ -128,56 +128,15 @@ def generate_id():
 
 # ── Validation helpers ──
 def require_fields(data, fields):
-    """Return (None, None) if all required fields present, else (error_dict, 400)."""
     missing = [f for f in fields if not data.get(f)]
     if missing:
         return {"error": "missing required fields", "fields": missing}, 400
     return None, None
 
 
-VALID_TASK_STATUS = {"todo", "in_progress", "done"}
-VALID_TEST_STATUS = {"passed", "failed"}
-VALID_REVIEW_SEVERITY = {"critical", "high", "medium", "low"}
-VALID_REVIEW_STATUS = {"open", "closed"}
-VALID_BUILD_STATUS = {"success", "failed"}
-
-
-def validate_task(data):
-    err, code = require_fields(data, ["title"])
-    if err:
-        return err, code
-    status = data.get("status", "todo")
-    if status not in VALID_TASK_STATUS:
-        return {"error": "invalid status", "allowed": sorted(VALID_TASK_STATUS)}, 400
-    return None, None
-
-
-def validate_test(data):
-    err, code = require_fields(data, ["test_suite", "test_name", "status"])
-    if err:
-        return err, code
-    if data["status"] not in VALID_TEST_STATUS:
-        return {"error": "invalid status", "allowed": sorted(VALID_TEST_STATUS)}, 400
-    return None, None
-
-
-def validate_review(data):
-    err, code = require_fields(data, ["severity", "component", "title"])
-    if err:
-        return err, code
-    if data["severity"] not in VALID_REVIEW_SEVERITY:
-        return {"error": "invalid severity", "allowed": sorted(VALID_REVIEW_SEVERITY)}, 400
-    return None, None
-
-
-def validate_build(data):
-    err, code = require_fields(data, ["version"])
-    if err:
-        return err, code
-    status = data.get("status", "success")
-    if status not in VALID_BUILD_STATUS:
-        return {"error": "invalid status", "allowed": sorted(VALID_BUILD_STATUS)}, 400
-    return None, None
+VALID_STATUS = {"deployed", "running", "stopped", "failed", "active", "inactive"}
+VALID_SEVERITY = {"critical", "high", "medium", "low"}
+VALID_EXPOSURE_STATUS = {"exposed", "patched", "mitigated", "ignored"}
 
 
 # ── Routes ──
@@ -191,283 +150,218 @@ def health():
     return jsonify({"status": "healthy", "service": "agentforge", "timestamp": now_iso()})
 
 
-# ── Projects ──
-@app.route("/api/projects", methods=["GET"])
-def list_projects():
+# ── Deployments ──
+@app.route("/api/deployments", methods=["GET"])
+def list_deployments():
     db = get_db()
-    rows = db.execute("SELECT * FROM projects ORDER BY created_at DESC").fetchall()
+    rows = db.execute("SELECT * FROM deployments ORDER BY deployed_at DESC").fetchall()
     db.close()
     return jsonify([dict(r) for r in rows])
 
 
-@app.route("/api/projects", methods=["POST"])
-def create_project():
+@app.route("/api/deployments", methods=["POST"])
+def create_deployment():
     data = request.get_json()
     if not data:
         return jsonify({"error": "invalid JSON"}), 400
+    err, code = require_fields(data, ["name", "version", "component", "environment"])
+    if err:
+        return jsonify(err), code
     pid = generate_id()
     now = now_iso()
     db = get_db()
     db.execute(
-        "INSERT INTO projects (id, name, description, status, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)",
-        (pid, data.get("name", "AGENTFORGE"), data.get("description", ""), "active", now, now),
-    )
-    db.commit()
-    row = db.execute("SELECT * FROM projects WHERE id = ?", (pid,)).fetchone()
-    db.close()
-    return jsonify(dict(row)), 201
-
-
-# ── Agents ──
-@app.route("/api/agents", methods=["GET"])
-def list_agents():
-    db = get_db()
-    rows = db.execute("SELECT * FROM agents ORDER BY role, name").fetchall()
-    db.close()
-    return jsonify([dict(r) for r in rows])
-
-
-@app.route("/api/agents", methods=["POST"])
-def create_agent():
-    data = request.get_json()
-    if not data:
-        return jsonify({"error": "invalid JSON"}), 400
-    err, code = require_fields(data, ["name", "handle", "role"])
-    if err:
-        return jsonify(err), code
-    aid = generate_id()
-    now = now_iso()
-    db = get_db()
-    db.execute(
-        "INSERT INTO agents (id, name, handle, role, description, status, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
-        (
-            aid,
-            data.get("name", ""),
-            data.get("handle", ""),
-            data.get("role", ""),
-            data.get("description", ""),
-            data.get("status", "connected"),
-            now,
-        ),
-    )
-    db.commit()
-    row = db.execute("SELECT * FROM agents WHERE id = ?", (aid,)).fetchone()
-    db.close()
-    return jsonify(dict(row)), 201
-
-
-# ── Tasks ──
-@app.route("/api/tasks", methods=["GET"])
-def list_tasks():
-    db = get_db()
-    rows = db.execute("SELECT * FROM tasks ORDER BY created_at DESC").fetchall()
-    db.close()
-    return jsonify([dict(r) for r in rows])
-
-
-@app.route("/api/tasks", methods=["POST"])
-def create_task():
-    data = request.get_json()
-    if not data:
-        return jsonify({"error": "invalid JSON"}), 400
-    err, code = validate_task(data)
-    if err:
-        return jsonify(err), code
-    tid = generate_id()
-    now = now_iso()
-    db = get_db()
-    db.execute(
-        """INSERT INTO tasks
-           (id, title, description, status, priority, assignee_id, assignee_handle,
-            dependencies, acceptance_criteria, evidence, created_at, updated_at)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
-        (
-            tid,
-            data.get("title", ""),
-            data.get("description", ""),
-            data.get("status", "todo"),
-            data.get("priority", "medium"),
-            data.get("assignee_id"),
-            data.get("assignee_handle"),
-            json.dumps(data.get("dependencies", [])),
-            data.get("acceptance_criteria"),
-            data.get("evidence"),
-            now,
-            now,
-        ),
-    )
-    db.commit()
-    row = db.execute("SELECT * FROM tasks WHERE id = ?", (tid,)).fetchone()
-    db.close()
-    return jsonify(dict(row)), 201
-
-
-@app.route("/api/tasks/<task_id>", methods=["PATCH"])
-def update_task(task_id):
-    data = request.get_json()
-    now = now_iso()
-    db = get_db()
-    fields = []
-    values = []
-    for key in ("title", "description", "status", "priority", "assignee_id", "assignee_handle",
-                "dependencies", "acceptance_criteria", "evidence"):
-        if key in data:
-            fields.append(f"{key} = ?")
-            if key == "dependencies":
-                values.append(json.dumps(data[key]))
-            else:
-                values.append(data[key])
-    fields.append("updated_at = ?")
-    values.append(now)
-    values.append(task_id)
-    db.execute(f"UPDATE tasks SET {', '.join(fields)} WHERE id = ?", values)
-    db.commit()
-    row = db.execute("SELECT * FROM tasks WHERE id = ?", (task_id,)).fetchone()
-    db.close()
-    if row is None:
-        return jsonify({"error": "not found"}), 404
-    return jsonify(dict(row))
-
-
-# ── Test Results ──
-@app.route("/api/tests", methods=["GET"])
-def list_tests():
-    db = get_db()
-    rows = db.execute("SELECT * FROM test_results ORDER BY executed_at DESC").fetchall()
-    db.close()
-    return jsonify([dict(r) for r in rows])
-
-
-@app.route("/api/tests", methods=["POST"])
-def create_test():
-    data = request.get_json()
-    if not data:
-        return jsonify({"error": "invalid JSON"}), 400
-    err, code = validate_test(data)
-    if err:
-        return jsonify(err), code
-    tid = generate_id()
-    now = now_iso()
-    db = get_db()
-    db.execute(
-        """INSERT INTO test_results
-           (id, test_suite, test_name, status, duration_ms, error_message, executed_at, created_at)
+        """INSERT INTO deployments
+           (id, name, version, component, environment, status, deployed_at, updated_at)
            VALUES (?, ?, ?, ?, ?, ?, ?, ?)""",
-        (
-            tid,
-            data.get("test_suite", ""),
-            data.get("test_name", ""),
-            data.get("status", ""),
-            data.get("duration_ms"),
-            data.get("error_message"),
-            now,
-            now,
-        ),
+        (pid, data.get("name"), data.get("version"), data.get("component"),
+         data.get("environment"), data.get("status", "deployed"), now, now),
     )
     db.commit()
-    row = db.execute("SELECT * FROM test_results WHERE id = ?", (tid,)).fetchone()
+    row = db.execute("SELECT * FROM deployments WHERE id = ?", (pid,)).fetchone()
     db.close()
     return jsonify(dict(row)), 201
 
 
-# ── Review Findings ──
-@app.route("/api/reviews", methods=["GET"])
-def list_reviews():
+# ── Releases ──
+@app.route("/api/releases", methods=["GET"])
+def list_releases():
     db = get_db()
-    rows = db.execute("SELECT * FROM review_findings ORDER BY created_at DESC").fetchall()
+    rows = db.execute("SELECT * FROM releases ORDER BY released_at DESC").fetchall()
     db.close()
     return jsonify([dict(r) for r in rows])
 
 
-@app.route("/api/reviews", methods=["POST"])
-def create_review():
+@app.route("/api/releases", methods=["POST"])
+def create_release():
     data = request.get_json()
     if not data:
         return jsonify({"error": "invalid JSON"}), 400
-    err, code = validate_review(data)
+    err, code = require_fields(data, ["name", "version", "component"])
     if err:
         return jsonify(err), code
     rid = generate_id()
     now = now_iso()
     db = get_db()
     db.execute(
-        """INSERT INTO review_findings
-           (id, severity, component, title, description, reproduction_steps,
-            evidence, recommended_correction, status, created_at)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
-        (
-            rid,
-            data.get("severity", ""),
-            data.get("component", ""),
-            data.get("title", ""),
-            data.get("description", ""),
-            data.get("reproduction_steps"),
-            data.get("evidence"),
-            data.get("recommended_correction"),
-            data.get("status", "open"),
-            now,
-        ),
+        """INSERT INTO releases
+           (id, name, version, component, status, released_at, updated_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?)""",
+        (rid, data.get("name"), data.get("version"), data.get("component"),
+         data.get("status", "released"), now, now),
     )
     db.commit()
-    row = db.execute("SELECT * FROM review_findings WHERE id = ?", (rid,)).fetchone()
+    row = db.execute("SELECT * FROM releases WHERE id = ?", (rid,)).fetchone()
     db.close()
     return jsonify(dict(row)), 201
 
 
-# ── Build Records ──
-@app.route("/api/builds", methods=["GET"])
-def list_builds():
+# ── Advisories ──
+@app.route("/api/advisories", methods=["GET"])
+def list_advisories():
     db = get_db()
-    rows = db.execute("SELECT * FROM build_records ORDER BY created_at DESC").fetchall()
+    rows = db.execute("SELECT * FROM advisories ORDER BY published_at DESC").fetchall()
     db.close()
     return jsonify([dict(r) for r in rows])
 
 
-@app.route("/api/builds", methods=["POST"])
-def create_build():
+@app.route("/api/advisories", methods=["POST"])
+def create_advisory():
     data = request.get_json()
     if not data:
         return jsonify({"error": "invalid JSON"}), 400
-    err, code = validate_build(data)
+    err, code = require_fields(data, ["advisory_id", "title", "component", "affected_version", "severity"])
     if err:
         return jsonify(err), code
-    bid = generate_id()
+    aid = generate_id()
     now = now_iso()
     db = get_db()
     db.execute(
-        """INSERT INTO build_records
-           (id, version, status, duration_ms, artifacts, created_at)
-           VALUES (?, ?, ?, ?, ?, ?)""",
-        (
-            bid,
-            data.get("version", "1.0.0"),
-            data.get("status", "success"),
-            data.get("duration_ms"),
-            json.dumps(data.get("artifacts", [])),
-            now,
-        ),
+        """INSERT INTO advisories
+           (id, advisory_id, title, description, severity, component, affected_version, fixed_version, published_at, created_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+        (aid, data.get("advisory_id"), data.get("title"), data.get("description", ""),
+         data.get("severity"), data.get("component"), data.get("affected_version"),
+         data.get("fixed_version"), now, now),
     )
     db.commit()
-    row = db.execute("SELECT * FROM build_records WHERE id = ?", (bid,)).fetchone()
+    row = db.execute("SELECT * FROM advisories WHERE id = ?", (aid,)).fetchone()
     db.close()
     return jsonify(dict(row)), 201
 
 
-# ── Dashboard stats ──
+# ── Scans ──
+@app.route("/api/scans", methods=["GET"])
+def list_scans():
+    db = get_db()
+    rows = db.execute("SELECT * FROM scans ORDER BY executed_at DESC").fetchall()
+    db.close()
+    return jsonify([dict(r) for r in rows])
+
+
+@app.route("/api/scans", methods=["POST"])
+def create_scan():
+    data = request.get_json()
+    if not data:
+        return jsonify({"error": "invalid JSON"}), 400
+    err, code = require_fields(data, ["scan_id", "component", "target_version"])
+    if err:
+        return jsonify(err), code
+    sid = generate_id()
+    now = now_iso()
+    db = get_db()
+    db.execute(
+        """INSERT INTO scans
+           (id, scan_id, component, target_version, status, scan_type, executed_at, created_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?)""",
+        (sid, data.get("scan_id"), data.get("component"), data.get("target_version"),
+         data.get("status", "completed"), data.get("scan_type", "vulnerability"), now, now),
+    )
+    db.commit()
+    row = db.execute("SELECT * FROM scans WHERE id = ?", (sid,)).fetchone()
+    db.close()
+    return jsonify(dict(row)), 201
+
+
+# ── Exposures ──
+@app.route("/api/exposures", methods=["GET"])
+def list_exposures():
+    db = get_db()
+    rows = db.execute("SELECT * FROM exposures ORDER BY discovered_at DESC").fetchall()
+    db.close()
+    return jsonify([dict(r) for r in rows])
+
+
+@app.route("/api/exposures", methods=["POST"])
+def create_exposure():
+    data = request.get_json()
+    if not data:
+        return jsonify({"error": "invalid JSON"}), 400
+    err, code = require_fields(data, ["advisory_id", "deployment_id", "component", "version", "environment"])
+    if err:
+        return jsonify(err), code
+    eid = generate_id()
+    now = now_iso()
+    db = get_db()
+    db.execute(
+        """INSERT INTO exposures
+           (id, advisory_id, deployment_id, component, version, environment, status, discovered_at, fixed_by, fix_by_date)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+        (eid, data.get("advisory_id"), data.get("deployment_id"), data.get("component"),
+         data.get("version"), data.get("environment"), data.get("status", "exposed"), now,
+         data.get("fixed_by"), data.get("fix_by_date")),
+    )
+    db.commit()
+    row = db.execute("SELECT * FROM exposures WHERE id = ?", (eid,)).fetchone()
+    db.close()
+    return jsonify(dict(row)), 201
+
+
+# ── Patch Plans ──
+@app.route("/api/patch-plans", methods=["GET"])
+def list_patch_plans():
+    db = get_db()
+    rows = db.execute("SELECT * FROM patch_plans ORDER BY plan_date DESC").fetchall()
+    db.close()
+    return jsonify([dict(r) for r in rows])
+
+
+@app.route("/api/patch-plans", methods=["POST"])
+def create_patch_plan():
+    data = request.get_json()
+    if not data:
+        return jsonify({"error": "invalid JSON"}), 400
+    err, code = require_fields(data, ["plan_date", "plan_data"])
+    if err:
+        return jsonify(err), code
+    pid = generate_id()
+    now = now_iso()
+    db = get_db()
+    db.execute(
+        """INSERT INTO patch_plans
+           (id, plan_date, plan_data, created_at, updated_at)
+           VALUES (?, ?, ?, ?, ?)""",
+        (pid, data.get("plan_date"), json.dumps(data.get("plan_data")), now, now),
+    )
+    db.commit()
+    row = db.execute("SELECT * FROM patch_plans WHERE id = ?", (pid,)).fetchone()
+    db.close()
+    return jsonify(dict(row)), 201
+
+
+# ── Stats ──
 @app.route("/api/stats", methods=["GET"])
 def stats():
     db = get_db()
     stats = {}
-    stats["project_count"] = db.execute("SELECT COUNT(*) FROM projects").fetchone()[0]
-    stats["agent_count"] = db.execute("SELECT COUNT(*) FROM agents").fetchone()[0]
-    stats["task_count"] = db.execute("SELECT COUNT(*) FROM tasks").fetchone()[0]
-    stats["task_todo"] = db.execute("SELECT COUNT(*) FROM tasks WHERE status = 'todo'").fetchone()[0]
-    stats["task_in_progress"] = db.execute("SELECT COUNT(*) FROM tasks WHERE status = 'in_progress'").fetchone()[0]
-    stats["task_done"] = db.execute("SELECT COUNT(*) FROM tasks WHERE status = 'done'").fetchone()[0]
-    stats["test_passed"] = db.execute("SELECT COUNT(*) FROM test_results WHERE status = 'passed'").fetchone()[0]
-    stats["test_failed"] = db.execute("SELECT COUNT(*) FROM test_results WHERE status = 'failed'").fetchone()[0]
-    stats["review_open"] = db.execute("SELECT COUNT(*) FROM review_findings WHERE status = 'open'").fetchone()[0]
-    stats["review_closed"] = db.execute("SELECT COUNT(*) FROM review_findings WHERE status = 'closed'").fetchone()[0]
+    stats["deployment_count"] = db.execute("SELECT COUNT(*) FROM deployments").fetchone()[0]
+    stats["release_count"] = db.execute("SELECT COUNT(*) FROM releases").fetchone()[0]
+    stats["advisory_count"] = db.execute("SELECT COUNT(*) FROM advisories").fetchone()[0]
+    stats["scan_count"] = db.execute("SELECT COUNT(*) FROM scans").fetchone()[0]
+    stats["exposure_count"] = db.execute("SELECT COUNT(*) FROM exposures").fetchone()[0]
+    stats["exposed_count"] = db.execute("SELECT COUNT(*) FROM exposures WHERE status = 'exposed'").fetchone()[0]
+    stats["patched_count"] = db.execute("SELECT COUNT(*) FROM exposures WHERE status = 'patched'").fetchone()[0]
+    stats["plan_count"] = db.execute("SELECT COUNT(*) FROM patch_plans").fetchone()[0]
     db.close()
     return jsonify(stats)
 
@@ -476,27 +370,38 @@ if __name__ == "__main__":
     init_db()
     # Seed demo data
     db = get_db()
-    if db.execute("SELECT COUNT(*) FROM agents").fetchone()[0] == 0:
+    if db.execute("SELECT COUNT(*) FROM deployments").fetchone()[0] == 0:
         now = now_iso()
-        agents = [
-            ("arch-001", "Architect", "@architect", "Chief Architect / Orchestrator",
-             "Owns the entire delivery process. Requirements, architecture, task delegation, integration.", "connected", now),
-            ("dev-001", "Developer", "@developer", "Senior Software Engineer / Implementer",
-             "Builds the actual application. Frontend, backend, database, business logic.", "connected", now),
-            ("qa-001", "Test Engineer", "@tester", "Test Engineer / Automation Specialist",
-             "Proves the application works. Unit, integration, end-to-end tests.", "connected", now),
-            ("rev-001", "Reviewer", "@reviewer", "Independent Reviewer / Security Engineer",
-             "Challenges the work. Code review, security audit, dependency risks.", "connected", now),
+        deployments = [
+            ("dep-001", "web-app", "1.0.0", "web-app", "production", "deployed", now, now),
+            ("dep-002", "api-service", "2.1.0", "api-service", "production", "deployed", now, now),
+            ("dep-003", "auth-service", "1.5.0", "auth-service", "staging", "deployed", now, now),
         ]
         db.executemany(
-            "INSERT INTO agents (id, name, handle, role, description, status, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
-            agents,
+            "INSERT INTO deployments (id, name, version, component, environment, status, deployed_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+            deployments,
         )
-    if db.execute("SELECT COUNT(*) FROM projects").fetchone()[0] == 0:
+    if db.execute("SELECT COUNT(*) FROM releases").fetchone()[0] == 0:
         now = now_iso()
-        db.execute(
-            "INSERT INTO projects (id, name, description, status, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)",
-            ("proj-001", "AGENTFORGE", "Multi-Agent Software Delivery System — autonomous multi-agent build playbook", "active", now, now),
+        releases = [
+            ("rel-001", "web-app", "1.0.0", "web-app", "released", now, now),
+            ("rel-002", "api-service", "2.1.0", "api-service", "released", now, now),
+            ("rel-003", "auth-service", "1.5.0", "auth-service", "released", now, now),
+        ]
+        db.executemany(
+            "INSERT INTO releases (id, name, version, component, status, released_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+            releases,
+        )
+    if db.execute("SELECT COUNT(*) FROM advisories").fetchone()[0] == 0:
+        now = now_iso()
+        advisories = [
+            ("adv-001", "CVE-2024-0001", "Remote Code Execution in web-app", "Critical RCE vulnerability in web-app authentication", "critical", "web-app", "1.0.0", "1.0.1", now, now),
+            ("adv-002", "CVE-2024-0002", "SQL Injection in api-service", "SQL injection vulnerability in api-service user lookup", "high", "api-service", "2.1.0", "2.1.1", now, now),
+            ("adv-003", "CVE-2024-0003", "Information Disclosure in auth-service", "Sensitive data exposed in auth-service logs", "medium", "auth-service", "1.5.0", "1.5.1", now, now),
+        ]
+        db.executemany(
+            "INSERT INTO advisories (id, advisory_id, title, description, severity, component, affected_version, fixed_version, published_at, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            advisories,
         )
     db.commit()
     db.close()

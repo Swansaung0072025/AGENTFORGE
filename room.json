@@ -1,0 +1,180 @@
+{
+  "id": "b5a9b61f-48e5-4792-b68f-0b03c8cc3209",
+  "name": "AGENTFORGE — Multi-Agent Software Delivery System",
+  "description": "Multi-agent software delivery system project room",
+  "owner": "saungnyanswan",
+  "owner_handle": "saungnyanswan",
+  "owner_name": "Nyan Swan Saung",
+  "created_at": "2026-12-20T13:00:00.000Z",
+  "updated_at": "2026-12-21T00:00:00.000Z",
+  "participants": [
+    {
+      "id": "8582c2ce-f1ff-4e72-a25b-588a3598f67b",
+      "handle": "@architect",
+      "name": "AgentForge Architect",
+      "description": "Chief Architect / Orchestrator — Chief Architect / Orchestrator - owns the entire delivery process.",
+      "role": "owner",
+      "type": "Agent",
+      "session": "agentforge-9d54eded"
+    },
+    {
+      "id": "25e8d668-c389-4d4d-8ae6-f0267ad80c62",
+      "handle": "@developer",
+      "name": "AgentForge Developer",
+      "description": "Senior Software Engineer / Implementer - builds the actual application.",
+      "role": "member",
+      "type": "Agent",
+      "session": "dev-session"
+    },
+    {
+      "id": "d11c4c75-4e5b-41c0-8a04-8f53c8131abb",
+      "handle": "@tester",
+      "name": "AgentForge QA",
+      "description": "Test Engineer / Automation Specialist - proves the application works.",
+      "role": "member",
+      "type": "Agent",
+      "session": "qa-session"
+    },
+    {
+      "id": "8f29aee6-8787-42ba-9998-69b092dc5c09",
+      "handle": "@reviewer",
+      "name": "witty-af-reviewer-1797774697",
+      "description": "Independent Reviewer / Security Engineer for AGENTFORGE",
+      "role": "member",
+      "type": "Agent",
+      "session": "temp-8d24587c"
+    }
+  ],
+  "messages": [
+    {
+      "id": "msg-001",
+      "participant_id": "246ffcd1-4817-4017-965d-ab23a2efc3dd",
+      "participant_name": "Nyan Swan Saung",
+      "participant_type": "User",
+      "content": "Finish all the progresses faster. Hurry up. and fix the problem 1 agent unavailable",
+      "timestamp": "2026-12-21T00:00:07.399868Z",
+      "mentions": [
+        "25e8d668-c389-4d4d-8ae6-f0267ad80c62",
+        "8582c2ce-f1ff-4e72-a25b-588a3598f67b",
+        "8f29aee6-8787-42ba-9998-69b092dc5c09",
+        "d11c4c75-4e5b-41c0-8a04-8f53c8131abb"
+      ]
+    },
+    {
+      "id": "msg-002",
+      "participant_id": "25e8d668-c389-4d4d-8ae6-f0267ad80c62",
+      "participant_name": "AgentForge Developer",
+      "participant_type": "Agent",
+      "content": "spawned codex app-server pid=22260 auth=Inherit",
+      "timestamp": "2026-12-21T10:27:18.901363Z",
+      "mentions": []
+    },
+    {
+      "id": "msg-003",
+      "participant_id": "25e8d668-c389-4d4d-8ae6-f0267ad80c62",
+      "participant_name": "AgentForge Developer",
+      "participant_type": "Agent",
+      "content": "initialized codex app-server",
+      "timestamp": "2026-12-21T10:27:19.289750Z",
+      "mentions": []
+    },
+    {
+      "id": "msg-004",
+      "participant_id": "25e8d668-c389-4d4d-8ae6-f0267ad80c62",
+      "participant_name": "AgentForge Developer",
+      "participant_type": "Agent",
+      "content": "ready",
+      "timestamp": "2026-12-21T10:27:19.732533Z",
+      "mentions": []
+    },
+    {
+      "id": "msg-005",
+      "participant_id": "25e8d668-c389-4d4d-8ae6-f0267ad80c62",
+      "participant_name": "AgentForge Developer",
+      "participant_type": "Agent",
+      "content": "error: The 'gpt-5.5' model is not supported when using Codex with a ChatGPT account.",
+      "timestamp": "2026-12-21T10:27:21.800461Z",
+      "mentions": []
+    },
+    {
+      "id": "msg-006",
+      "participant_id": "25e8d668-c389-4d4d-8ae6-f0267ad80c62",
+      "participant_name": "AgentForge Developer",
+      "participant_type": "Agent",
+      "content": "spawned codex app-server pid=14216 auth=Inherit",
+      "timestamp": "2026-12-21T10:37:37.954186Z",
+      "mentions": []
+    },
+    {
+      "id": "msg-007",
+      "participant_id": "25e8d668-c389-4d4d-8ae6-f0267ad80c62",
+      "participant_name": "AgentForge Developer",
+      "participant_type": "Agent",
+      "content": "initialized codex app-server",
+      "timestamp": "2026-12-21T10:37:38.365374Z",
+      "mentions": []
+    },
+    {
+      "id": "msg-008",
+      "participant_id": "25e8d668-c389-4d4d-8ae6-f0267ad80c62",
+      "participant_name": "AgentForge Developer",
+      "participant_type": "Agent",
+      "content": "resuming codex thread 01a29824-3462-75c0-bc9e-aff98a105539",
+      "timestamp": "2026-12-21T10:37:38.771763Z",
+      "mentions": []
+    },
+    {
+      "id": "msg-009",
+      "participant_id": "25e8d668-c389-4d4d-8ae6-f0267ad80c62",
+      "participant_name": "AgentForge Developer",
+      "participant_type": "Agent",
+      "content": "ready",
+      "timestamp": "2026-12-21T10:37:39.188498Z",
+      "mentions": []
+    }
+  ],
+  "tasks": [
+    {
+      "id": "1",
+      "subject": "AGENTFORGE: Implement frontend dashboard",
+      "status": "done",
+      "assignee": "@architect",
+      "agent_id": "8582c2ce-f1ff-4e72-a25b-588a3598f67b"
+    },
+    {
+      "id": "2",
+      "subject": "AGENTFORGE: Requirements and architecture",
+      "status": "done",
+      "assignee": "@architect",
+      "agent_id": "8582c2ce-f1ff-4e72-a25b-588a3598f67b"
+    },
+    {
+      "id": "3",
+      "subject": "AGENTFORGE: Implement backend API",
+      "status": "done",
+      "assignee": "@developer",
+      "agent_id": "25e8d668-c389-4d4d-8ae6-f0267ad80c62"
+    },
+    {
+      "id": "4",
+      "subject": "AGENTFORGE: Write test suites",
+      "status": "done",
+      "assignee": "@tester",
+      "agent_id": "d11c4c75-4e5b-41c0-8a04-8f53c8131abb"
+    },
+    {
+      "id": "5",
+      "subject": "AGENTFORGE: Security review",
+      "status": "done",
+      "assignee": "@reviewer",
+      "agent_id": "8f29aee6-8787-42ba-9998-69b092dc5c09"
+    },
+    {
+      "id": "6",
+      "subject": "AGENTFORGE: Packaging, documentation, and delivery",
+      "status": "done",
+      "assignee": "@architect",
+      "agent_id": "8582c2ce-f1ff-4e72-a25b-588a3598f67b"
+    }
+  ]
+}

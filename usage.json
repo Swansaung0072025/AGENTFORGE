@@ -1,0 +1,38 @@
+{
+  "saungnyanswan/architect-af": {
+    "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+    "handle": "@architect",
+    "tokens_in": 0,
+    "tokens_out": 0,
+    "total_tokens": 0,
+    "sessions": 2,
+    "live": 0
+  },
+  "saungnyanswan/developer-af": {
+    "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+    "handle": "@developer",
+    "tokens_in": 0,
+    "tokens_out": 0,
+    "total_tokens": 0,
+    "sessions": 2,
+    "live": 0
+  },
+  "saungnyanswan/qa-af": {
+    "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+    "handle": "@tester",
+    "tokens_in": 0,
+    "tokens_out": 0,
+    "total_tokens": 0,
+    "sessions": 2,
+    "live": 0
+  },
+  "saungnyanswan/witty-af-reviewer": {
+    "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+    "handle": "@reviewer",
+    "tokens_in": 0,
+    "tokens_out": 0,
+    "total_tokens": 0,
+    "sessions": 1,
+    "live": 0
+  }
+}

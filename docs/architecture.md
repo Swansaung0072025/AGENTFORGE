@@ -9,7 +9,7 @@ AGENTFORGE follows a client-server architecture:
 │                      Client (Browser)                       │
 │  ┌─────────────┐  ┌─────────────┐  ┌─────────────────────┐ │
 │  │  Dashboard  │  │  Agents     │  │  Tasks / Tests /    │ │
-│  │  (index.html)│ │  (agents)   │  │  Reviews views      │ │
+│  │  (index.html)│  │  (agents)   │  │  Reviews views      │ │
 │  └─────────────┘  └─────────────┘  └─────────────────────┘ │
 │                      vanilla JS + Tailwind                  │
 └─────────────────────────────────────────────────────────────┘
@@ -19,7 +19,7 @@ AGENTFORGE follows a client-server architecture:
 │                      Server (Flask)                         │
 │  ┌─────────────┐  ┌─────────────┐  ┌─────────────────────┐ │
 │  │   Routes    │  │   Models    │  │   SQLite Database   │ │
-│  │  (app.py)   │  │   (SQL)     │  │  (agentforge.db)    │ │
+│  │  (app.py)   │  │   (SQL)     │  │   (agentforge.db)   │ │
 │  └─────────────┘  └─────────────┘  └─────────────────────┘ │
 └─────────────────────────────────────────────────────────────┘
 ```
@@ -40,78 +40,77 @@ AGENTFORGE follows a client-server architecture:
 
 ## 3. Data Model
 
-### Projects
+### Deployments
 | Field | Type | Description |
 |-------|------|-------------|
 | id | TEXT (PK) | Unique identifier |
-| name | TEXT | Project name |
-| description | TEXT | Project description |
-| status | TEXT | Project status (active, archived) |
-| created_at | TEXT | ISO timestamp |
+| name | TEXT | Deployment name |
+| version | TEXT | Software version |
+| component | TEXT | Component name |
+| environment | TEXT | Environment (prod, staging, etc.) |
+| status | TEXT | Deployment status |
+| deployed_at | TEXT | ISO timestamp |
 | updated_at | TEXT | ISO timestamp |
 
-### Agents
+### Releases
 | Field | Type | Description |
 |-------|------|-------------|
 | id | TEXT (PK) | Unique identifier |
-| name | TEXT | Agent display name |
-| handle | TEXT (UK) | BAND handle (e.g., @architect) |
-| role | TEXT | Agent role description |
-| description | TEXT | Agent responsibilities |
-| status | TEXT | Connection status |
-| created_at | TEXT | ISO timestamp |
-
-### Tasks
-| Field | Type | Description |
-|-------|------|-------------|
-| id | TEXT (PK) | Unique identifier |
-| title | TEXT | Task title |
-| description | TEXT | Task description |
-| status | TEXT | todo / in_progress / done |
-| priority | TEXT | low / medium / high |
-| assignee_id | TEXT (FK) | References agents.id |
-| assignee_handle | TEXT | BAND handle of assignee |
-| dependencies | TEXT | JSON array of task IDs |
-| acceptance_criteria | TEXT | Completion criteria |
-| evidence | TEXT | Completion evidence |
-| created_at | TEXT | ISO timestamp |
+| name | TEXT | Release name |
+| version | TEXT | Release version |
+| component | TEXT | Component name |
+| status | TEXT | Release status |
+| released_at | TEXT | ISO timestamp |
 | updated_at | TEXT | ISO timestamp |
 
-### Test Results
+### Advisories
 | Field | Type | Description |
 |-------|------|-------------|
 | id | TEXT (PK) | Unique identifier |
-| test_suite | TEXT | Test suite name (unit, integration, e2e) |
-| test_name | TEXT | Test case name |
-| status | TEXT | passed / failed |
-| duration_ms | INTEGER | Execution duration in ms |
-| error_message | TEXT | Error details if failed |
+| advisory_id | TEXT (UK) | Advisory identifier (e.g., CVE-2024-0001) |
+| title | TEXT | Advisory title |
+| description | TEXT | Advisory description |
+| severity | TEXT | Severity level (critical, high, medium, low) |
+| component | TEXT | Affected component |
+| affected_version | TEXT | Affected software version |
+| fixed_version | TEXT | Fixed version |
+| published_at | TEXT | ISO timestamp |
+| created_at | TEXT | ISO timestamp |
+
+### Scans
+| Field | Type | Description |
+|-------|------|-------------|
+| id | TEXT (PK) | Unique identifier |
+| scan_id | TEXT (UK) | Scan identifier |
+| component | TEXT | Scanned component |
+| target_version | TEXT | Target version |
+| status | TEXT | Scan status |
+| scan_type | TEXT | Scan type |
 | executed_at | TEXT | ISO timestamp |
 | created_at | TEXT | ISO timestamp |
 
-### Review Findings
+### Exposures
 | Field | Type | Description |
 |-------|------|-------------|
 | id | TEXT (PK) | Unique identifier |
-| severity | TEXT | critical / high / medium / low |
-| component | TEXT | Affected component |
-| title | TEXT | Finding title |
-| description | TEXT | Finding description |
-| reproduction_steps | TEXT | Steps to reproduce |
-| evidence | TEXT | Supporting evidence |
-| recommended_correction | TEXT | Suggested fix |
-| status | TEXT | open / closed |
-| created_at | TEXT | ISO timestamp |
+| advisory_id | TEXT (FK) | References advisories.id |
+| deployment_id | TEXT (FK) | References deployments.id |
+| component | TEXT | Component name |
+| version | TEXT | Component version |
+| environment | TEXT | Environment |
+| status | TEXT | Exposure status |
+| discovered_at | TEXT | ISO timestamp |
+| fixed_by | TEXT | Fix reference |
+| fix_by_date | TEXT | Fix deadline |
 
-### Build Records
+### Patch Plans
 | Field | Type | Description |
 |-------|------|-------------|
 | id | TEXT (PK) | Unique identifier |
-| version | TEXT | Build version |
-| status | TEXT | success / failed |
-| duration_ms | INTEGER | Build duration |
-| artifacts | TEXT | JSON array of artifact paths |
+| plan_date | TEXT (UK) | Plan date |
+| plan_data | TEXT | JSON array of patch items |
 | created_at | TEXT | ISO timestamp |
+| updated_at | TEXT | ISO timestamp |
 
 ## 4. API Design
 

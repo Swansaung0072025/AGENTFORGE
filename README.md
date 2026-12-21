@@ -4,15 +4,9 @@ A full-stack web application demonstrating an autonomous multi-agent software de
 
 ## Overview
 
-AGENTFORGE is a project management and software delivery tracking system that demonstrates what a real multi-agent engineering team can deliver. It includes:
+AGENTFORGE is a project management and software delivery tracking system that demonstrates what a real multi-agent engineering team can deliver. It provides project management, agent directory, Kanban task board, test execution reporting, and security review tracking for software delivery teams using BAND Desktop.
 
-- **Project dashboard** — system status, stats, and overview
-- **Agent directory** — connected BAND Desktop agents with roles and status
-- **Task board** — Kanban-style task tracking (To Do / In Progress / Done)
-- **Test execution reports** — unit, integration, and end-to-end test results
-- **Independent review findings** — code review and security audit findings
-- **REST API** — full CRUD API for all entities
-- **Build records** — build and verification status
+The application implements the **AGENTFORGE** exposure tracking system — a backend that tracks which software deployments are running, which security advisories they are exposed to, and what upgrades are needed.
 
 ## Architecture
 
@@ -27,11 +21,17 @@ AGENTFORGE was built by a 4-agent team operating through BAND Desktop:
 
 ## Technology Stack
 
-- **Backend:** Python 3.15, Flask 3.x, Flask-CORS, SQLite
-- **Frontend:** HTML5, Tailwind CSS (CDN), vanilla JavaScript
-- **Database:** SQLite (file-based, zero-config)
-- **Collaboration:** BAND Desktop v0.6.3, BAND CLI
-- **Coding Runtime:** OpenAI Codex CLI (codex-app-server)
+| Layer | Technology | Version | Purpose |
+|-------|-----------|---------|---------|
+| Backend | Python | 3.15 | Application runtime |
+| Web Framework | Flask | 3.x | REST API and static file serving |
+| CORS | Flask-CORS | 4.x | Cross-origin request handling |
+| Database | SQLite | built-in | File-based zero-config storage |
+| Frontend | HTML5 | — | Markup structure |
+| Styling | Tailwind CSS | 3.x (CDN) | Utility-first CSS |
+| Frontend Logic | vanilla JavaScript | ES6+ | SPA routing and API calls |
+| Collaboration | BAND Desktop | 0.6.3 | Multi-agent coordination |
+| Coding Runtime | Codex CLI | 0.179.0 | AI-powered code generation |
 
 ## Project Structure
 
@@ -51,10 +51,16 @@ agentforge/
 │   ├── architecture.md  # System architecture
 │   ├── security-review.md # Independent security review
 │   └── testing-report.md  # Test execution results
+├── mandates/
+│   ├── architect.md     # Architect mandate
+│   ├── developer.md     # Developer mandate
+│   ├── tester.md        # Tester mandate
+│   └── reviewer.md      # Reviewer mandate
 ├── data/
 │   └── agentforge.db    # SQLite database
 ├── .env.example         # Configuration template
-└── README.md            # This file
+├── README.md            # This file
+└── .gitignore           # Git ignore rules
 ```
 
 ## Installation & Running
@@ -90,19 +96,18 @@ python app.py
 |--------|----------|-------------|
 | GET | `/api/health` | Health check |
 | GET | `/api/stats` | Dashboard statistics |
-| GET | `/api/projects` | List projects |
-| POST | `/api/projects` | Create project |
-| GET | `/api/agents` | List agents |
-| POST | `/api/agents` | Create agent |
-| GET | `/api/tasks` | List tasks |
-| POST | `/api/tasks` | Create task |
-| PATCH | `/api/tasks/<id>` | Update task |
-| GET | `/api/tests` | List test results |
-| POST | `/api/tests` | Create test result |
-| GET | `/api/reviews` | List review findings |
-| POST | `/api/reviews` | Create review finding |
-| GET | `/api/builds` | List build records |
-| POST | `/api/builds` | Create build record |
+| GET | `/api/deployments` | List deployments |
+| POST | `/api/deployments` | Create deployment |
+| GET | `/api/releases` | List releases |
+| POST | `/api/releases` | Create release |
+| GET | `/api/advisories` | List advisories |
+| POST | `/api/advisories` | Create advisory |
+| GET | `/api/scans` | List scans |
+| POST | `/api/scans` | Create scan |
+| GET | `/api/exposures` | List exposures |
+| POST | `/api/exposures` | Create exposure |
+| GET | `/api/patch-plans` | List patch plans |
+| POST | `/api/patch-plans` | Create patch plan |
 
 ## BAND Collaboration
 
