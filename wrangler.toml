@@ -1,0 +1,37 @@
+# AGENTFORGE Cloudflare Workers/Pages Deployment Configuration
+# This file configures Cloudflare Pages for the frontend application
+# Note: The Flask backend must be deployed separately (e.g., Railway, Render, Fly.io)
+# and the frontend API base URL must point to it.
+
+name = "agentforge"
+compatibility_date = "2024-01-01"
+compatibility_flags = ["nodejs_compat"]
+
+[build]
+  command = "echo 'Frontend is static - no build step required'"
+  directory = "agentforge/frontend"
+
+[[rules]]
+  # Serve index.html for all routes (SPA fallback)
+  source = "/api/*"
+  # Proxy API requests to backend
+  # Replace with your actual backend URL
+  # Example: https://agentforge-api.railway.app
+  # For local development, this would be http://localhost:5000
+  [rules.headers]
+    # Add CORS headers if needed
+    Access-Control-Allow-Origin = "*"
+
+# Note: Cloudflare Pages does not natively run Python/Flask.
+# You have two options:
+# 1. Deploy frontend here, backend elsewhere (Railway, Render, Fly.io, etc.)
+# 2. Deploy everything on a platform that supports Python (Railway, Render, etc.)
+
+# For Cloudflare Workers (alternative to Pages):
+# You would need to convert the Flask app to Workers-compatible code
+# or use Cloudflare Workers with a separate backend service.
+
+[environments.production]
+  # Production environment variables
+  # Set VITE_API_BASE_URL in Cloudflare dashboard or via wrangler
+  # wrangler secret put VITE_API_BASE_URL

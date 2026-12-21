@@ -1,0 +1,60 @@
+# AGENTFORGE Netlify Deployment Configuration
+# This file configures Netlify for the AGENTFORGE application
+
+[build]
+  base = "."
+  publish = "agentforge/frontend"
+  command = "echo 'Frontend is static - no build step required'"
+
+[build.environment]
+  NODE_VERSION = "18"
+
+[[redirects]]
+  # Proxy API requests to the backend deployment
+  # Replace https://your-backend-url.com with your actual backend URL
+  # For example: https://agentforge-api.railway.app or https://agentforge.onrender.com
+  source = "/api/*"
+  destination = "https://YOUR_BACKEND_URL.com/api/:splat"
+  status = 200
+
+[[redirects]]
+  # Serve frontend for all other routes
+  source = "/*"
+  destination = "/index.html"
+  status = 200
+
+[[headers]]
+  # Security headers
+  source = "/*"
+  [headers.values]
+    X-Frame-Options = "DENY"
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+
+[[headers]]
+  # Cache static assets
+  source = "/app.js"
+  [headers.values]
+    Cache-Control = "public, max-age=3600"
+
+[[headers]]
+  source = "/index.html"
+  [headers.values]
+    Cache-Control = "no-cache"
+
+[functions]
+  # Netlify Functions directory (if needed for serverless functions)
+  directory = "functions"
+
+[[redirects]]
+  # Allow CORS preflight for API
+  source = "/.netlify/functions/*"
+  status = 200
+
+[[headers]]
+  # CORS headers for API access
+  source = "/.netlify/functions/*"
+  [headers.values]
+    Access-Control-Allow-Origin = "*"
+    Access-Control-Allow-Headers = "Content-Type, Authorization"
+    Access-Control-Allow-Methods = "GET, POST, PATCH, OPTIONS"

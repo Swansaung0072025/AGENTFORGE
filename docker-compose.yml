@@ -1,0 +1,30 @@
+# AGENTFORGE Docker Compose
+# Run the full application stack locally or on any Docker host
+version: "3.8"
+
+services:
+  agentforge:
+    build: .
+    container_name: agentforge
+    ports:
+      - "5000:5000"
+    environment:
+      - FLASK_ENV=production
+      - PORT=5000
+      - DATABASE_PATH=data/agentforge.db
+    volumes:
+      - agentforge_data:/app/backend/data
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:5000/api/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 5s
+
+volumes:
+  agentforge_data:
+
+# To run:
+#   docker-compose up -d
+#   Then open http://localhost:5000

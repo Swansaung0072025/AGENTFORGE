@@ -1,0 +1,544 @@
+
+==================== GET / (dashboard) ====================
+HTTP/1.1 200 OK
+Server: Werkzeug/3.1.9 Python/3.15.2
+Date: Mon, 21 Dec 2026 11:50:03 GMT
+Content-Disposition: inline; filename=index.html
+Content-Type: text/html; charset=utf-8
+Content-Length: 17818
+Last-Modified: Sun, 20 Dec 2026 15:06:02 GMT
+Cache-Control: no-cache
+ETag: "1797779162.9772825-17818-3967429048"
+Date: Mon, 21 Dec 2026 11:50:03 GMT
+Accept-Ranges: bytes
+Access-Control-Allow-Origin: *
+Connection: close
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AGENTFORGE — Multi-Agent Software Delivery System</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- TODO: Add Subresource Integrity hash for Tailwind CDN script in production (F-001) -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        .mono { font-family: 'JetBrains Mono', monospace; }
+        .status-badge { display: inline-flex; align-items: center; padding: 0.25rem 0.75rem; border-radius: 9999px; font-size: 0.75rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; }
+        .status-connected { background: #dcfce7; color: #166534; }
+        .status-running { background: #dbeafe; color: #1e40af; }
+        .status-todo { background: #f3f4f6; color: #4b5563; }
+        .status-in-progress { background: #fef3c7; color: #92400e; }
+        .status-done { background: #dcfce7; color: #166534; }
+        .status-open { background: #fee2e2; color: #991b1b; }
+        .status-closed { background: #dcfce7; color: #166534; }
+        .severity-critical { background: #fee2e2; color: #991b1b; border-left: 4px solid #dc2626; }
+        .severity-high { background: #fef3c7; color: #92400e; border-left: 4px solid #d97706; }
+        .severity-medium { background: #dbeafe; color: #1e40af; border-left: 4px solid #3b82f6; }
+        .severity-low { background: #f3f4f6; color: #4b5563; border-left: 4px solid #9ca3af; }
+        .task-card { transition: all 0.2s; border: 1px solid #e5e7eb; border-radius: 0.5rem; }
+        .task-card:hover { border-color: #3b82f6; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1); }
+        .sidebar-item { transition: all 0.15s; }
+        .sidebar-item.active { background: #eff6ff; color: #1e40af; border-right: 3px solid #3b82f6; }
+        .modal { display: none; position: fixed; inset: 0; z-index: 50; }
+        .modal.open { display: block; }
+    </style>
+</head>
+<body class="bg-gray-50 text-gray-900 h-screen flex overflow-hidden">
+
+    <!-- Sidebar -->
+    <aside class="w-64 bg-white border-r border-gray-200 flex flex-col z-20">
+        <div class="p-6 flex items-center gap-3 border-b border-gray-200">
+            <div class="w-8 h-8 bg-gradient-to-br from-indigo-500 to-purple-600 rounded-lg flex items-center justify-center text-white font-bold text-lg">A</div>
+            <h1 class="text-xl font-bold text-gray-900 tracking-tight">AGENTFORGE</h1>
+        </div>
+        <nav class="flex-1 px-4 py-4 space-y-1">
+            <button onclick="navigate('dashboard')" class="sidebar-item active w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-gray-700 hover:bg-gray-100" id="nav-dashboard">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"></path></svg>
+                Dashboard
+            </button>
+            <button onclick="navigate('agents')" class="sidebar-item w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-gray-600 hover:bg-gray-100" id="nav-agents">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"></path></svg>
+                Agents
+            </button>
+            <button onclick="navigate('tasks')" class="sidebar-item w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-gray-600 hover:bg-gray-100" id="nav-tasks">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"></path></svg>
+                Tasks
+            </button>
+            <button onclick="navigate('tests')" class="sidebar-item w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-gray-600 hover:bg-gray-100" id="nav-tests">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                Tests
+            </button>
+            <button onclick="navigate('reviews')" class="sidebar-item w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-gray-600 hover:bg-gray-100" id="nav-reviews">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+                Reviews
+            </button>
+        </nav>
+        <div class="p-4 border-t border-gray-200 bg-gray-50">
+            <div class="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-3">System Status</div>
+            <div class="space-y-2">
+                <div class="flex items-center justify-between text-sm">
+                    <span class="text-gray-600">BAND Daemon</span>
+                    <span class="status-badge status-connected">Connected</span>
+                </div>
+                <div class="flex items-center justify-between text-sm">
+                    <span class="text-gray-600">Agents</span>
+                    <span class="status-badge status-running">4 Active</span>
+                </div>
+                <div class="flex items-center justify-between text-sm">
+                    <span class="text-gray-600">API</span>
+                    <span class="status-badge status-connected">v1.0.0</span>
+                </div>
+            </div>
+        </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="flex-1 overflow-y-auto bg-gray-50 relative">
+        <!-- Header -->
+        <header class="bg-white border-b border-gray-200 px-8 py-4 sticky top-0 z-10">
+            <h2 id="page-title" class="text-lg font-semibold text-gray-900">Dashboard</h2>
+            <p id="page-subtitle" class="text-sm text-gray-500 mt-1">Multi-agent software delivery oversight</p>
+        </header>
+
+        <!-- Dashboard Content (default visible) -->
+        <div id="view-dashboard" class="p-8 space-y-8">
+            <!-- Stats Row -->
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                <div class="bg-white p-6 rounded-xl border border-gray-200 shadow-sm">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-xs font-semibold text-gray-500 uppercase">Projects</p>
+                            <p class="text-3xl font-bold text-gray-900 mt-1" id="stat-projects">-</p>
+                        </div>
+                        <div class="w-10 h-10 bg-blue-100 rounded-xl flex items-center justify-center text-blue-600">
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"></path></svg>
+                        </div>
+                    </div>
+                </div>
+                <div class="bg-white p-6 rounded-xl border border-gray-200 shadow-sm">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-xs font-semibold text-gray-500 uppercase">Agents</p>
+                            <p class="text-3xl font-bold text-gray-900 mt-1" id="stat-agents">-</p>
+                        </div>
+                        <div class="w-10 h-10 bg-indigo-100 rounded-xl flex items-center justify-center text-indigo-600">
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"></path></svg>
+                        </div>
+                    </div>
+                </div>
+                <div class="bg-white p-6 rounded-xl border border-gray-200 shadow-sm">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-xs font-semibold text-gray-500 uppercase">Tasks</p>
+                            <p class="text-3xl font-bold text-gray-900 mt-1" id="stat-tasks">-</p>
+                        </div>
+                        <div class="w-10 h-10 bg-green-100 rounded-xl flex items-center justify-center text-green-600">
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"></path></svg>
+                        </div>
+                    </div>
+                </div>
+                <div class="bg-white p-6 rounded-xl border border-gray-200 shadow-sm">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-xs font-semibold text-gray-500 uppercase">Tests Passed</p>
+                            <p class="text-3xl font-bold text-gray-900 mt-1" id="stat-tests">-</p>
+                        </div>
+                        <div class="w-10 h-10 bg-purple-100 rounded-xl flex items-center justify-center text-purple-600">
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Agents Overview -->
+            <div class="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
+                <div class="p-6 border-b border-gray-200 flex justify-between items-center">
+                    <h3 class="text-lg font-semibold text-gray-900">Agent Directory</h3>
+                    <button onclick="navigate('agents')" class="text-sm text-indigo-600 font-medium hover:text-indigo-800">View all agents →</button>
+                </div>
+                <div class="overflow-x-auto" id="agents-overview">
+                    <!-- Agents will be populated here -->
+                </div>
+            </div>
+
+            <!-- Task Board Preview -->
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <div class="lg:col-span-2 bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
+                    <div class="p-6 border-b border-gray-200">
+                        <h3 class="text-lg font-semibold text-gray-900">Recent Tasks</h3>
+                    </div>
+                    <div class="p-6" id="tasks-preview">
+                        <!-- Tasks will be populated here -->
+                    </div>
+                </div>
+                <div class="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden flex flex-col">
+                    <div class="p-6 border-b border-gray-200">
+                        <h3 class="text-lg font-semibold text-gray-900">Test Results</h3>
+                    </div>
+                    <div class="p-6" id="tests-preview">
+                        <!-- Test results will be populated here -->
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Agents View -->
+        <div id="view-agents" class="p-8 hidden space-y-8">
+            <div class="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
+                <div class="p-6 border-b border-gray-200">
+                    <h3 class="text-lg font-semibold text-gray-900">Connected Agents</h3>
+                    <p class="text-sm text-gray-500 mt-1">Band Desktop agents participating in AGENTFORGE delivery</p>
+                </div>
+                <div class="overflow-x-auto" id="agents-list">
+                    <!-- Agents populated here -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Tasks View -->
+        <div id="view-tasks" class="p-8 hidden space-y-8">
+            <div class="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
+                <div class="p-6 border-b border-gray-200 flex justify-between items-center">
+                    <h3 class="text-lg font-semibold text-gray-900">Task Board</h3>
+                    <button onclick="openTaskModal()" class="px-4 py-2 bg-indigo-600 text-white rounded-lg text-sm font-medium hover:bg-indigo-700">+ Add Task</button>
+                </div>
+                <div class="p-6 grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div>
+                        <h4 class="font-semibold text-gray-900 mb-3">To Do</h4>
+                        <div id="board-todo" class="space-y-3 min-h-[200px]"></div>
+                    </div>
+                    <div>
+                        <h4 class="font-semibold text-gray-900 mb-3">In Progress</h4>
+                        <div id="board-in_progress" class="space-y-3 min-h-[200px]"></div>
+                    </div>
+                    <div>
+                        <h4 class="font-semibold text-gray-900 mb-3">Done</h4>
+                        <div id="board-done" class="space-y-3 min-h-[200px]"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tests View -->
+        <div id="view-tests" class="p-8 hidden space-y-8">
+            <div class="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
+                <div class="p-6 border-b border-gray-200">
+                    <h3 class="text-lg font-semibold text-gray-900">Test Execution Results</h3>
+                </div>
+                <div class="p-6" id="tests-list">
+                    <!-- Tests populated here -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Reviews View -->
+        <div id="view-reviews" class="p-8 hidden space-y-8">
+            <div class="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
+                <div class="p-6 border-b border-gray-200">
+                    <h3 class="text-lg font-semibold text-gray-900">Independent Review Findings</h3>
+                    <p class="text-sm text-gray-500 mt-1">Security and code review findings from @reviewer</p>
+                </div>
+                <div class="p-6" id="reviews-list">
+                    <!-- Reviews populated here -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Task Modal -->
+        <div id="task-modal" class="modal fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center">
+            <div class="bg-white rounded-xl p-6 max-w-md w-full mx-4 shadow-xl">
+                <h3 class="text-lg font-semibold text-gray-900 mb-4">Create Task</h3>
+                <form id="task-form" class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Title</label>
+                        <input type="text" id="task-title" required class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Description</label>
+                        <textarea id="task-description" rows="3" class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none"></textarea>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Assignee</label>
+                        <select id="task-assignee" class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none">
+                            <option value="">Unassigned</option>
+                        </select>
+                    </div>
+                    <div class="flex gap-3">
+                        <button type="button" onclick="closeTaskModal()" class="px-4 py-2 bg-gray-200 text-gray-700 rounded-lg font-medium hover:bg-gray-300">Cancel</button>
+                        <button type="submit" class="px-4 py-2 bg-indigo-600 text-white rounded-lg font-medium hover:bg-indigo-700">Create Task</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </main>
+
+    <script src="app.js"></script>
+</body>
+</html>
+
+==================== GET /api/health ====================
+HTTP/1.1 200 OK
+Server: Werkzeug/3.1.9 Python/3.15.2
+Date: Mon, 21 Dec 2026 11:50:03 GMT
+Content-Type: application/json
+Content-Length: 104
+Access-Control-Allow-Origin: *
+Connection: close
+
+{
+  "service": "agentforge",
+  "status": "healthy",
+  "timestamp": "2026-12-21T11:50:03.650812+00:00"
+}
+
+==================== GET /api/projects ====================
+HTTP/1.1 200 OK
+Server: Werkzeug/3.1.9 Python/3.15.2
+Date: Mon, 21 Dec 2026 11:50:03 GMT
+Content-Type: application/json
+Content-Length: 295
+Access-Control-Allow-Origin: *
+Connection: close
+
+[
+  {
+    "created_at": "2026-12-21T11:47:44.984049+00:00",
+    "description": "Multi-Agent Software Delivery System \u2014 autonomous multi-agent build playbook",
+    "id": "proj-001",
+    "name": "AGENTFORGE",
+    "status": "active",
+    "updated_at": "2026-12-21T11:47:44.984049+00:00"
+  }
+]
+
+==================== GET /api/agents ====================
+HTTP/1.1 200 OK
+Server: Werkzeug/3.1.9 Python/3.15.2
+Date: Mon, 21 Dec 2026 11:50:03 GMT
+Content-Type: application/json
+Content-Length: 1254
+Access-Control-Allow-Origin: *
+Connection: close
+
+[
+  {
+    "created_at": "2026-12-21T11:47:44.982839+00:00",
+    "description": "Owns the entire delivery process. Requirements, architecture, task delegation, integration.",
+    "handle": "@architect",
+    "id": "arch-001",
+    "name": "Architect",
+    "role": "Chief Architect / Orchestrator",
+    "status": "connected"
+  },
+  {
+    "created_at": "2026-12-21T11:47:44.982839+00:00",
+    "description": "Challenges the work. Code review, security audit, dependency risks.",
+    "handle": "@reviewer",
+    "id": "rev-001",
+    "name": "Reviewer",
+    "role": "Independent Reviewer / Security Engineer",
+    "status": "connected"
+  },
+  {
+    "created_at": "2026-12-21T11:47:44.982839+00:00",
+    "description": "Builds the actual application. Frontend, backend, database, business logic.",
+    "handle": "@developer",
+    "id": "dev-001",
+    "name": "Developer",
+    "role": "Senior Software Engineer / Implementer",
+    "status": "connected"
+  },
+  {
+    "created_at": "2026-12-21T11:47:44.982839+00:00",
+    "description": "Proves the application works. Unit, integration, end-to-end tests.",
+    "handle": "@tester",
+    "id": "qa-001",
+    "name": "Test Engineer",
+    "role": "Test Engineer / Automation Specialist",
+    "status": "connected"
+  }
+]
+
+==================== GET /api/tasks ====================
+HTTP/1.1 200 OK
+Server: Werkzeug/3.1.9 Python/3.15.2
+Date: Mon, 21 Dec 2026 11:50:03 GMT
+Content-Type: application/json
+Content-Length: 3
+Access-Control-Allow-Origin: *
+Connection: close
+
+[]
+
+==================== GET /api/tests ====================
+HTTP/1.1 200 OK
+Server: Werkzeug/3.1.9 Python/3.15.2
+Date: Mon, 21 Dec 2026 11:50:03 GMT
+Content-Type: application/json
+Content-Length: 3
+Access-Control-Allow-Origin: *
+Connection: close
+
+[]
+
+==================== GET /api/reviews ====================
+HTTP/1.1 200 OK
+Server: Werkzeug/3.1.9 Python/3.15.2
+Date: Mon, 21 Dec 2026 11:50:03 GMT
+Content-Type: application/json
+Content-Length: 3
+Access-Control-Allow-Origin: *
+Connection: close
+
+[]
+
+==================== GET /api/builds ====================
+HTTP/1.1 200 OK
+Server: Werkzeug/3.1.9 Python/3.15.2
+Date: Mon, 21 Dec 2026 11:50:03 GMT
+Content-Type: application/json
+Content-Length: 3
+Access-Control-Allow-Origin: *
+Connection: close
+
+[]
+
+==================== GET /api/stats ====================
+HTTP/1.1 200 OK
+Server: Werkzeug/3.1.9 Python/3.15.2
+Date: Mon, 21 Dec 2026 11:50:04 GMT
+Content-Type: application/json
+Content-Length: 207
+Access-Control-Allow-Origin: *
+Connection: close
+
+{
+  "agent_count": 4,
+  "project_count": 1,
+  "review_closed": 0,
+  "review_open": 0,
+  "task_count": 0,
+  "task_done": 0,
+  "task_in_progress": 0,
+  "task_todo": 0,
+  "test_failed": 0,
+  "test_passed": 0
+}
+
+==================== POST /api/projects ====================
+{
+  "created_at": "2026-12-21T11:50:04.098736+00:00",
+  "description": "Endpoint verification project",
+  "id": "f428aeae-c160-4bb9-b572-cf486abae830",
+  "name": "E2E Project",
+  "status": "active",
+  "updated_at": "2026-12-21T11:50:04.098736+00:00"
+}
+
+==================== POST /api/agents ====================
+{
+  "created_at": "2026-12-21T11:50:04.436148+00:00",
+  "description": "Endpoint verification agent",
+  "handle": "@verify",
+  "id": "0789cc35-7827-4198-a5a0-6d4f80964ac4",
+  "name": "Verify Agent",
+  "role": "Verifier",
+  "status": "connected"
+}
+
+==================== POST /api/tasks ====================
+{
+  "acceptance_criteria": null,
+  "assignee_handle": "@verify",
+  "assignee_id": null,
+  "created_at": "2026-12-21T11:50:04.708644+00:00",
+  "dependencies": "[]",
+  "description": "Endpoint verification task",
+  "evidence": null,
+  "id": "2367372d-c183-406b-99d0-f30149d9d3f3",
+  "priority": "high",
+  "status": "todo",
+  "title": "Verify Task",
+  "updated_at": "2026-12-21T11:50:04.708644+00:00"
+}
+
+==================== POST /api/tests ====================
+{
+  "created_at": "2026-12-21T11:50:05.118231+00:00",
+  "duration_ms": 10,
+  "error_message": null,
+  "executed_at": "2026-12-21T11:50:05.118231+00:00",
+  "id": "79913cc2-2f29-4c8b-8626-2e3fa0cb3927",
+  "status": "passed",
+  "test_name": "test_verify_endpoint",
+  "test_suite": "unit"
+}
+
+==================== POST /api/reviews ====================
+{
+  "component": "api",
+  "created_at": "2026-12-21T11:50:05.180598+00:00",
+  "description": "Verifying all 15 endpoints",
+  "evidence": null,
+  "id": "58028f59-311b-4e2e-87c0-98db4e647af6",
+  "recommended_correction": "None",
+  "reproduction_steps": null,
+  "severity": "medium",
+  "status": "open",
+  "title": "Endpoint check"
+}
+
+==================== POST /api/builds ====================
+{
+  "artifacts": "[\"app.py\"]",
+  "created_at": "2026-12-21T11:50:05.238090+00:00",
+  "duration_ms": 1200,
+  "id": "16788d0c-537a-498a-b8b3-b3d187b02b69",
+  "status": "success",
+  "version": "1.0.0"
+}
+
+==================== PATCH /api/tasks/<id> ====================
+HTTP/1.1 200 OK
+Server: Werkzeug/3.1.9 Python/3.15.2
+Date: Mon, 21 Dec 2026 11:50:05 GMT
+Content-Type: application/json
+Content-Length: 420
+Access-Control-Allow-Origin: *
+Connection: close
+
+{
+  "acceptance_criteria": null,
+  "assignee_handle": "@verify",
+  "assignee_id": null,
+  "created_at": "2026-12-21T11:50:04.708644+00:00",
+  "dependencies": "[]",
+  "description": "Endpoint verification task",
+  "evidence": "All endpoints verified",
+  "id": "2367372d-c183-406b-99d0-f30149d9d3f3",
+  "priority": "high",
+  "status": "done",
+  "title": "Verify Task",
+  "updated_at": "2026-12-21T11:50:05.326729+00:00"
+}
+
+==================== SUMMARY (status codes) ====================
+GET / -> n/c
+GET /api/health -> 200
+GET /api/projects -> 200
+GET /api/agents -> 200
+GET /api/tasks -> 200
+GET /api/tests -> 200
+GET /api/reviews -> 200
+GET /api/builds -> 200
+GET /api/stats -> 200
+POST /api/projects -> n/c
+POST /api/agents -> n/c
+POST /api/tasks -> n/c
+POST /api/tests -> n/c
+POST /api/reviews -> n/c
+POST /api/builds -> n/c
+PATCH /api/tasks/<id> -> 200
