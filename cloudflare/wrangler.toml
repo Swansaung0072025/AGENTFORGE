@@ -1,0 +1,13 @@
+name = "agentforge"
+main = "src/index.js"
+compatibility_date = "2024-01-01"
+
+[[kv_namespaces]]
+binding = "AGENTFORGE_KV"
+id = "abe0a487db774471b4d367435cb75133"
+
+[assets]
+directory = "public/"
+
+[observability]
+enabled = true
